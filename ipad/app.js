@@ -86,6 +86,7 @@ $('#forget').onclick=()=>{
 }
 $('#gmail').onclick=()=>{
   if(!requireAccess()) return
+  stopVoice()
   $('#setup').hidden=!!mail.ready
   $('#connect').hidden=!mail.ready||!!mail.connected
   $('#mailSearch').hidden=!mail.connected
@@ -105,10 +106,37 @@ $('#disconnect').onclick=async()=>{
     statusText('Gmail disconnected from this browser')
   }
 }
-$('#digest').onclick=()=>{
-  $('#mailPanel').close()
-  submitTurn('Summarize and prioritize these messages. Include senders and deadlines.',$('#query').value)
+$('#copyRedirect').onclick=async()=>{
+  try {
+    await navigator.clipboard.writeText($('#redirect').value)
+    $('#copyRedirect').textContent='Copied'
+  } catch { $('#redirect').select() }
 }
+async function briefInbox(read){
+  $('#mailPanel').close()
+  const id=run
+  if(read){
+    setMode('briefing','Preparing your inbox briefing…')
+    if(!onDevice()) {
+      try {await prepare()} catch {stopVoice('Audio unavailable · use Read aloud after the summary')}
+    }
+  }
+  if(read && id!==run && mode==='')statusText('Automatic playback off · use Read aloud')
+  const prompt='Summarize and prioritize these messages for a brief spoken update. Include senders and deadlines. Omit URLs, tracking codes and verification codes.'
+  const answer=await submitTurn(prompt,$('#query').value.trim()||'in:inbox')
+  if(!read||id!==run)return
+  if(!answer||!mail.connected)return stopVoice('Check Gmail access')
+  if(isLocal||onDevice()){
+    stopVoice()
+    return $('#voice').click()
+  }
+  try {
+    await speak(answer,id)
+    if(id===run)stopVoice()
+  } catch {if(id===run)stopVoice('Tap Read aloud to retry playback.')}
+}
+$('#digest').onclick=()=>briefInbox(false)
+$('#brief').onclick=()=>briefInbox(true)
 $('#more').onclick=()=>submitTurn('Summarize the next messages.',search,page)
 $('#settings').onclick=async()=>{
   if(!requireAccess()) return

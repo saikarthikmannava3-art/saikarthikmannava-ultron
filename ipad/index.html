@@ -67,10 +67,19 @@ header{flex-wrap:wrap}#engine{color:#ffafa8}#enginePanel label{display:block;pad
 <dialog id="mailPanel">
 <h2>Gmail agent</h2>
 <p>Read only. In Hybrid mode, matching text can go to OpenAI. Local only uses short excerpts processed on device. Each search reviews up to eight messages. Attachments are skipped.</p>
-<div id="setup"><p>Google sign-in needs a Gmail API web client. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in Vercel and redeploy.</p>
-<a href="https://console.cloud.google.com/auth/clients" target="_blank" rel="noopener">Google Cloud clients</a></div>
+<div id="setup">
+<h3>One-time Google setup</h3>
+<ol style="padding-left:20px;overflow-wrap:anywhere">
+<li><a href="https://console.cloud.google.com/apis/library/gmail.googleapis.com" target="_blank" rel="noopener">Enable Gmail API</a> in your Google Cloud project.</li>
+<li>Configure <a href="https://console.cloud.google.com/auth/branding" target="_blank" rel="noopener">Google Auth Platform</a>. For External testing, add your Gmail address under <a href="https://console.cloud.google.com/auth/audience" target="_blank" rel="noopener">Audience → Test users</a>. Add the gmail.readonly scope under Data Access.</li>
+<li>Create a <a href="https://console.cloud.google.com/auth/clients" target="_blank" rel="noopener">Web application client</a> with this authorized redirect URI.
+<input id="redirect" readonly aria-label="Authorized redirect URI" value="https://saikarthikmannava-ultron.vercel.app/api/google">
+<button id="copyRedirect">Copy redirect URI</button></li>
+<li>In <a href="https://vercel.com/marvels4/saikarthikmannava-ultron/settings/environment-variables" target="_blank" rel="noopener">Vercel Production variables</a>, save GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET. Mark the secret sensitive. Keep it out of chat.</li>
+<li>Redeploy production, refresh Ultron and choose Connect Gmail. Approve read-only access in Google.</li>
+</ol></div>
 <button id="connect">Connect Gmail</button>
-<div id="mailSearch"><label>Gmail search<input id="query" value="in:inbox is:unread"></label><nav><button id="digest" class="accent">Summarize</button><button id="disconnect">Disconnect</button></nav></div>
+<div id="mailSearch"><label>Gmail search<input id="query" value="in:inbox is:unread"></label><nav><button id="brief" class="accent">Summarize &amp; listen</button><button id="digest">Summarize</button><button id="disconnect">Disconnect</button></nav></div>
 <nav><button onclick="this.closest('dialog').close()">Close</button></nav></dialog>
 <dialog id="memPanel"><h2>Memory</h2>
 <p>Save the last 12 chat messages and preferences encrypted in this browser. Cloud messages and shared preferences go to OpenAI in cloud mode. Local chat history stays separate. New chat clears the conversation.</p>
@@ -85,5 +94,5 @@ header{flex-wrap:wrap}#engine{color:#ffafa8}#enginePanel label{display:block;pad
 <p id="modelInfo" role="status"></p>
 <nav><button id="install" class="accent">Download model</button><button id="remove" hidden>Remove model</button><button id="done" onclick="this.closest('dialog').close()">Done</button></nav>
 </dialog>
-<script src="app.js?v=5"></script><script src="hybrid.js?v=5"></script><script src="voice.js?v=5"></script>
+<script src="app.js?v=6"></script><script src="hybrid.js?v=5"></script><script src="voice.js?v=5"></script>
 </html>
