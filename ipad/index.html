@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0a0c10">
+<link rel="apple-touch-icon" href="icon.png">
+<title>Ultron</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;padding:16px 4vw max(16px,env(safe-area-inset-bottom));max-width:940px;height:100vh;height:100dvh;display:flex;flex-direction:column;background:radial-gradient(ellipse at top,#31191f,transparent 56%),#0a0c10;color:#fafafa;font:17px/1.5 system-ui;color-scheme:dark}
+header,form,nav{display:flex;align-items:center;gap:8px}
+strong{letter-spacing:.32em;font-size:15px;margin-right:auto}
+button,input,dialog{color:inherit;font:inherit;border:1px solid #ffffff28;background:#1a1c22;border-radius:16px;padding:10px 15px;min-height:46px}
+button{cursor:pointer;font-size:15px}
+button:active{background:#67333d}
+button:disabled{opacity:.55}
+main{flex:1;overflow:auto;min-height:0;overflow-wrap:anywhere}
+section{text-align:center;padding:6vh 0 1em}
+img{width:min(26vh,230px);aspect-ratio:1;object-fit:cover;border-radius:50%;box-shadow:0 0 50px #fa323224;border:1px solid #ff62626b}
+h1{font-size:clamp(26px,4vw,40px);letter-spacing:-.04em;margin:18px 0 4px}
+small,p{color:#c6c0c4}
+nav{justify-content:center;flex-wrap:wrap;margin:14px auto}
+input{min-width:0;flex:1;width:100%;font-size:17px}
+.accent{background:#ff686a;color:#180507;font-weight:700}
+article{padding:14px 18px;background:#191d24;white-space:pre-wrap;width:fit-content;max-width:90%;margin:14px 0;border-radius:19px}
+.mine{margin-left:auto;background:#49262f}
+dialog{width:min(92%,440px);padding:24px}
+dialog::backdrop{background:#000b}
+a{color:#ff9799}
+@media(max-height:580px){section{padding:0}img{display:none}}
+@media(max-width:480px){button{padding:9px}strong{letter-spacing:.1em}body{padding-inline:10px}}
+</style>
+<header><strong>ULTRON</strong><button id="reset">New chat</button><button id="settings">Connect AI</button></header>
+<main>
+<section><img src="icon.png" alt=""><h1>At your service, Boss.</h1>
+<small id="state">Local commands ready · Connect Gemini for chat</small>
+<nav><button>What time is it?</button><button>Show notes</button><button>Help</button></nav></section>
+<div id="log" role="log"></div>
+</main>
+<form><input aria-label="Message" id="question" placeholder="Type or dictate a message…" required autocomplete="off"><button type="button" id="voice">Read aloud</button><button class="accent" id="send">Send</button></form>
+<dialog><h2>Gemini chat</h2>
+<p>AI messages and recent AI chat history go directly to Google. Your key stays in memory until reload or disconnect. Local commands stay on this device.</p>
+<p><a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">Get a Gemini API key</a></p>
+<label>API key<input type="password" id="secret" autocomplete="off"></label>
+<label>Model<input id="model" value="gemini-2.5-flash" autocapitalize="off"></label>
+<nav><button id="cancel">Cancel</button><button id="disconnect">Disconnect</button><button class="accent" id="save">Apply</button></nav></dialog>
+<script src="app.js"></script>
+</html>
