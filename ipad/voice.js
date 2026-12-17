@@ -59,7 +59,7 @@ async function speak(text,id){
 $('#voice').onclick=async()=>{
   if(mode) return stopVoice()
   const text=last||'At your service, Boss.'
-  if(isLocal||!unlocked){
+  if(onDevice()||isLocal||!unlocked){
     if(!window.speechSynthesis) return statusText('Device speech unavailable')
     window.speechSynthesis.cancel()
     const phrase=new SpeechSynthesisUtterance(text)
@@ -76,6 +76,7 @@ $('#voice').onclick=async()=>{
 function activate(next){
   if(mode) return stopVoice()
   if(!requireAccess()||$('#send').disabled) return
+  if(onDevice() && next==='talk')return dictate()
   choice=next
   if(!approved) $('#micPanel').showModal()
   else start(next)
@@ -101,6 +102,7 @@ async function start(next){
     let first=0,quiet=true,started,spoken,above,noise=.007
     function listen(){
       if(id!==run)return
+      if(onDevice()){stopVoice();dictate();return}
       const chunks=[]
       recorder=new MediaRecorder(mic,{audioBitsPerSecond:64000})
       recorder.ondataavailable=e=>chunks.push(e.data)
@@ -170,4 +172,9 @@ async function start(next){
       frame=requestAnimationFrame(sample)
     } else listen()
   }catch {if(id===run) stopVoice('Allow microphone access in Safari or use keyboard dictation.')}
+}
+
+function dictate(){
+  input.focus()
+  statusText('Local mode · tap the keyboard microphone, then Send')
 }

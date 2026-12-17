@@ -27,12 +27,20 @@ module.exports = async (req,res) => {
     res.setHeader('Set-Cookie',mail.clear)
     return res.json({connected:false})
   }
+  if(action==='localMail'){
+    if(!account?.refresh)return res.json({connect:true,answer:'Connect Gmail first.'})
+    try {
+      const batch=await mail.read(account,String(query||'in:inbox').slice(0,400),page)
+      return res.json({next:batch.next,emails:batch.emails.map(m=>({from:m.from,subject:m.subject,text:m.text?.slice(0,160)}))})
+    } catch {return fail(502,'Reconnect Gmail and retry.')}
+  }
   const {getVercelOidcToken}=await import('@vercel/oidc')
   const token=await getVercelOidcToken().catch(()=>null)
   if(!token) return fail(503,'Vercel identity unavailable.')
   const limits=require('../lib/limits')
   const remaining=await limits.balance(token)
-  if(remaining!==null && remaining<=0)return limits.stop(res)
+  if(remaining===null)return res.status(503).json({paused:true,reason:'unknown',error:'Cannot verify credits.'})
+  if(remaining<=0)return limits.stop(res)
   if(action==='balance')return res.json({remaining})
   let exhausted=false
   async function gatewayFetch(...args){

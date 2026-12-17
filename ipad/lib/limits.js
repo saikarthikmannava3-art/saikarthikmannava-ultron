@@ -11,6 +11,6 @@ async function balance(token){
 }
 function stop(res){
   console.error('ULTRON_CREDIT_STOP')
-  return res.status(402).json({paused:true,error:'Ultron paused. Vercel AI credits or budget exhausted. Stop using AI until you check the balance.'})
+  return res.status(402).json({paused:true,error:'Cloud paused. Use local chat until credits return.'})
 }
 module.exports={balance,stop}

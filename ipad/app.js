@@ -15,11 +15,7 @@ async function request(body) {
     method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)
   } : {})
   const data=await response.json()
-  if(response.status===402 && data.paused){
-    stopVoice()
-    document.querySelectorAll('dialog[open]').forEach(d=>d.close())
-    $('#limit').showModal()
-  }
+  if(data.paused) fallback(data.reason||'credits')
   return data
 }
 let memoryKey, preferences='', remember=false, mail={}, page, search, isLocal=false
@@ -29,7 +25,7 @@ const decode = text => Uint8Array.from(atob(text),c=>c.charCodeAt(0))
 async function persist(){
   if(!remember || !memoryKey) return
   const iv=crypto.getRandomValues(new Uint8Array(12))
-  const data=new TextEncoder().encode(JSON.stringify({preferences,historyItems}))
+  const data=new TextEncoder().encode(JSON.stringify({preferences,historyItems,localHistory}))
   const encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv},memoryKey,data)
   localStorage.setItem('ultron.vault',JSON.stringify([encode(iv),encode(encrypted)]))
 }
@@ -50,10 +46,12 @@ async function refresh(){
     remember=true
     preferences=state.preferences
     historyItems=state.historyItems
-    for(const item of historyItems) display(item.content,item.role==='user')
+    localHistory=state.localHistory||[]
+    isLocal=onDevice()
+    for(const item of (onDevice()?localHistory:historyItems)) display(item.content,item.role==='user')
   } catch {statusText('Could not restore memory. Open Memory to reset it.')}
 }
-refresh().catch(()=>statusText('Could not check your session. Reload to retry.'))
+window.addEventListener("DOMContentLoaded",()=>refresh().then(checkCloud).catch(()=>statusText('Could not check your session. Reload to retry.')))
 const result=new URLSearchParams(location.search).get('mail')
 if(result){
   history.replaceState({},'',location.pathname)
@@ -131,6 +129,7 @@ $('#save').onclick = async () => {
 }
 $('#secret').onkeydown = e => { if (e.key === 'Enter') $('#save').click() }
 $('#reset').onclick = () => {
+  localHistory=[]
   historyItems = []
   $('#log').replaceChildren()
   input.value = last = ''
@@ -169,7 +168,13 @@ async function submitTurn(text,query,token) {
   controls.forEach(b=>b.disabled=true)
   try {
     const messages=[...historyItems,{role:'user',content:text}]
-    const data=await request({messages,preferences,query,page:token})
+    await checkCloud()
+    let data
+    if(!onDevice()){
+      try {data=await request({messages,preferences,query,page:token})}
+      catch {fallback('offline')}
+    }
+    if(onDevice())data=await deviceAnswer(text,query,token,pending)
     last=data.answer||data.error||'Please retry.'
     if(data.connect) {
       mail.connected=false
@@ -178,7 +183,7 @@ async function submitTurn(text,query,token) {
       page=data.next
       search=data.query
       $('#more').hidden=!page
-      historyItems=[...messages,{role:'assistant',content:last}].slice(-12)
+      if(!isLocal)historyItems=[...messages,{role:'assistant',content:last}].slice(-12)
       await persist().catch(()=>statusText('Memory unavailable'))
     } else if(data.error?.includes('Unlock')) location.reload()
   } catch {last='Connection interrupted. Please retry.'}
@@ -186,9 +191,10 @@ async function submitTurn(text,query,token) {
     pending.textContent=last
     $('main').scrollTop=$('main').scrollHeight
     controls.forEach(b=>b.disabled=false)
+    generation=null
+    $('#cancelLocal').hidden=true
   }
   return last
 }
 $('form').onsubmit=e=>{e.preventDefault(); submitTurn(input.value.trim())}
 $('section nav').onclick=e=>{if(e.target.tagName==='BUTTON') submitTurn(e.target.textContent)}
-document.querySelector('#limit').oncancel=e=>e.preventDefault()

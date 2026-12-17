@@ -28,3 +28,15 @@ Disconnect removes the encrypted refresh cookie in this browser. Revoke Google p
 Memory is opt-in. It saves up to 12 messages including email summaries and user preferences in AES-GCM encrypted browser storage. Unlocking retrieves the key. Recent turns and preferences accompany chat requests. Forget all clears this stored history and preferences. Notes are separate unencrypted browser storage. Use “clear notes” to remove them.
 
 Deploy only this directory as a Vercel Other project with OIDC enabled, AI Gateway credits and a random production ULTRON_ACCESS secret. Rotating this secret invalidates existing sessions, encrypted Gmail cookies and saved memory. Browser sessions last up to 30 days. Run `node --test test/mail.test.js` to check the OAuth and Gmail logic with test records.
+
+## Hybrid and local-only mode
+
+After unlocking, tap the mode button at the top and choose Download model. Allow about 398 MB of browser storage and additional working memory. Keep Safari visible until it confirms that the model loaded. The download is optional. Each browser or home screen app may need its own copy. Remove model frees the cached weights. Clearing website data or browser storage eviction can require another download.
+
+Hybrid uses OpenAI while credit checks allow it. A zero balance, failed credit lookup or AI Gateway 402 switches text to the downloaded model. When the balance recovers, the next Hybrid text turn can use cloud AI again. An exhausted project budget can still reject cloud turns even if the team balance is positive. The monitor alerts without pausing hosting. To prevent cloud AI use regardless of balance, turn off Use OpenAI when credits are available.
+
+Local-only text runs Qwen2.5-0.5B-Instruct (Q4_K_M from bartowski on Hugging Face) in a single WebAssembly worker through wllama. The local model is less capable than GPT-4.1 mini. It has a 2,048-token context and a 192-token reply limit. Local turns have a separate short history and are excluded from OpenAI chat context. Preferences are shared. Memory stores the last six local messages in addition to cloud history when enabled. New chat clears both. The site, sign-in and Gmail still require networking. Use Gmail → Summarize for local processing of excerpts after connecting Gmail. The server fetches these from Google without calling an AI model.
+
+Local mode uses device speech playback and the keyboard microphone for dictation. Dictation may use Apple services depending on the device. Double clap cues the input field in local mode and cannot press the keyboard microphone for you. Cloud voice stops if credits are exhausted.
+
+Run npm ci and node build.js from ipad to generate public assets for local testing. Vercel runs the build automatically via vercel.json. No model weights are committed to the repository.
