@@ -1,4 +1,7 @@
 # 🤖 ULTRON AI
+
+**iPad users** can open the [Safari client setup guide](ipad/README.md) for chat, local notes and speech playback. The desktop instructions below require a computer.
+
 ### Autonomous Desktop Intelligence, Neural Knowledge Graph & Workstation Orchestrator
 
 [![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12%20%7C%203.13-blue.svg)](https://www.python.org/)

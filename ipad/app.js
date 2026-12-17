@@ -60,7 +60,7 @@ function local(text) {
 async function ask(text) {
   const user = {role:'user', parts:[{text}]}
   const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent', {
-    method:'POST', headers:{'Content-Type':'application/json','x-goog-api-key':key},
+    method:'POST', signal:AbortSignal.timeout(60000), headers:{'Content-Type':'application/json','x-goog-api-key':key},
     body:JSON.stringify({
       system_instruction:{parts:[{text:'You are Ultron, a composed, dryly witty assistant. Address the user as Boss. Use concise plain text. You cannot control devices or access local notes.'}]},
       contents:[...historyItems,user]
