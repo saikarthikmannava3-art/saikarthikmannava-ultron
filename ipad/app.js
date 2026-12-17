@@ -1,6 +1,6 @@
 const $ = selector => document.querySelector(selector)
 const dialog = $('dialog'), input = $('#question')
-let key = '', model = '', last = '', historyItems = []
+let unlocked = false, last = '', historyItems = []
 function display(text, mine=false) {
   const row = document.createElement('article')
   row.textContent = text
@@ -10,24 +10,37 @@ function display(text, mine=false) {
   $('main').scrollTop = $('main').scrollHeight
   return row
 }
-$('#settings').onclick = () => dialog.showModal()
+async function request(body) {
+  const response = await fetch('/api/chat',body ? {
+    method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)
+  } : {})
+  return response.json()
+}
+function update(value) {
+  unlocked = !!value
+  $('#settings').textContent = unlocked ? 'Lock chat' : 'Unlock chat'
+}
+request().then(data=>update(data.unlocked)).catch(()=>update(false))
+$('#settings').onclick = async () => {
+  if (!unlocked) return dialog.showModal()
+  try {
+    const data = await request({lock:true})
+    if (data.unlocked !== false) throw Error()
+    update(false)
+    $('#reset').click()
+  } catch { alert('Could not lock chat. Please retry.') }
+}
 $('#cancel').onclick = () => dialog.close()
-dialog.onclose = () => { $('#secret').value = '' }
-function configure(token, name) {
-  key = token
-  model = name
-  historyItems = []
-  $('#settings').textContent = key ? 'AI settings' : 'Connect AI'
-  $('#state').textContent = key ? model + ' · Key set' : 'Local commands ready · Connect Gemini for chat'
-  dialog.close()
+dialog.onclose = () => { $('#secret').value = ''; $('#error').textContent = '' }
+$('#save').onclick = async () => {
+  try {
+    const data = await request({code:$('#secret').value.trim()})
+    if (!data.unlocked) return $('#error').textContent = data.error
+    update(true)
+    dialog.close()
+  } catch { $('#error').textContent = 'Connection failed. Please retry.' }
 }
-$('#disconnect').onclick = () => configure('', '')
-$('#save').onclick = () => {
-  const name = $('#model').value.trim()
-  const token = $('#secret').value.trim() || key
-  if (!token || !/^[\w.-]+$/.test(name)) return alert('Enter a key and a model name.')
-  configure(token, name)
-}
+$('#secret').onkeydown = e => { if (e.key === 'Enter') $('#save').click() }
 $('#reset').onclick = () => {
   historyItems = []
   $('#log').replaceChildren()
@@ -58,26 +71,22 @@ function local(text) {
   }
 }
 async function ask(text) {
-  const user = {role:'user', parts:[{text}]}
-  const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent', {
-    method:'POST', signal:AbortSignal.timeout(60000), headers:{'Content-Type':'application/json','x-goog-api-key':key},
-    body:JSON.stringify({
-      system_instruction:{parts:[{text:'You are Ultron, a composed, dryly witty assistant. Address the user as Boss. Use concise plain text. You cannot control devices or access local notes.'}]},
-      contents:[...historyItems,user]
-    })
-  })
-  if (!response.ok) return 'Gemini error '+response.status+'. Check your key, model and quota in AI settings.'
-  const answer = (await response.json()).candidates?.[0]?.content?.parts?.map(p=>p.text).join('')
-  if (!answer) return 'Gemini returned no text.'
-  historyItems = [...historyItems,user,{role:'model',parts:[{text:answer}]}].slice(-12)
-  return answer
+  const messages = [...historyItems,{role:'user',content:text}]
+  const data = await request({messages})
+  if (!data.answer) {
+    if (data.error?.includes('Unlock')) update(false)
+    input.value = text
+    return data.error || 'No reply. Please retry.'
+  }
+  historyItems = [...messages,{role:'assistant',content:data.answer}].slice(-12)
+  return data.answer
 }
 $('form').onsubmit = async event => {
   event.preventDefault()
   const text = input.value.trim()
   if (!text || $('#send').disabled) return
   const result = local(text)
-  if (!result && !key) return dialog.showModal()
+  if (!result && !unlocked) return dialog.showModal()
   display(text,true)
   input.value = ''
   if (result) return display(result)
@@ -85,7 +94,7 @@ $('form').onsubmit = async event => {
   const controls = [$('#send'),$('#reset'),$('#settings')]
   controls.forEach(b=>b.disabled=true)
   try { last = await ask(text) }
-  catch { last = 'Could not reach Gemini. Check your connection and retry.' }
+  catch { last = 'Could not reach OpenAI. Check your connection and retry.' }
   pending.textContent = last
   controls.forEach(b=>b.disabled=false)
 }

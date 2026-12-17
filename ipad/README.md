@@ -1,9 +1,9 @@
 # Ultron for Safari
 
-From the repository root, run `python3 -m http.server 3000 --directory ipad` behind an authenticated HTTPS preview. Open the preview in Safari and choose Share → Add to Home Screen.
+Deploy this directory as a Vercel project with the Other preset, Vercel OIDC enabled and a random ULTRON_ACCESS secret set for production. Open the production URL in Safari and choose Share → Add to Home Screen.
 
-This standalone client uses Ultron’s avatar and adapts its assistant persona. It runs without the desktop Python processes. Use Help for local commands. Notes use browser storage. New chat clears the current conversation but keeps notes. Use keyboard dictation for voice input and Read aloud for speech playback.
+Tap Unlock chat and enter the private access code. A secure HTTP-only cookie remembers the browser for 30 days. Lock chat clears this browser’s cookie and conversation. Rotate ULTRON_ACCESS and redeploy to revoke all current sessions on the production domain.
 
-For AI chat, tap Connect AI and enter your own Gemini API key and an available text model. Send your message after applying settings. The browser sends the key and recent AI conversation directly to Google. Reload or disconnect to forget the key. Do not commit secrets.
+The server sends the message and up to 12 recent messages to OpenAI GPT-4.1 mini through Vercel AI Gateway. Usage counts against Vercel credits. ChatGPT subscriptions and chat history are separate.
 
-The desktop dashboard, system controls and wake word require the separate desktop application.
+Use Help for local commands. Notes use browser storage. Use keyboard dictation for voice input and Read aloud for playback. Desktop automation requires the separate desktop application.

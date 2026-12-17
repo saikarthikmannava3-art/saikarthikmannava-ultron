@@ -31,19 +31,18 @@ a{color:#ff9799}
 @media(max-height:580px){section{padding:0}img{display:none}}
 @media(max-width:480px){button{padding:9px}strong{letter-spacing:.1em}body{padding-inline:10px}}
 </style>
-<header><strong>ULTRON</strong><button id="reset">New chat</button><button id="settings">Connect AI</button></header>
+<header><strong>ULTRON</strong><button id="reset">New chat</button><button id="settings">Unlock chat</button></header>
 <main>
 <section><img src="icon.png" alt=""><h1>At your service, Boss.</h1>
-<small id="state">Local commands ready · Connect Gemini for chat</small>
+<small id="state">OpenAI · GPT-4.1 mini</small>
 <nav><button>What time is it?</button><button>Show notes</button><button>Help</button></nav></section>
 <div id="log" role="log"></div>
 </main>
 <form><input aria-label="Message" id="question" placeholder="Type or dictate a message…" required autocomplete="off"><button type="button" id="voice">Read aloud</button><button class="accent" id="send">Send</button></form>
-<dialog><h2>Gemini chat</h2>
-<p>AI messages and recent AI chat history go directly to Google. Your key stays in memory until reload or disconnect. Local commands stay on this device.</p>
-<p><a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">Get a Gemini API key</a></p>
-<label>API key<input type="password" id="secret" autocomplete="off"></label>
-<label>Model<input id="model" value="gemini-2.5-flash" autocapitalize="off"></label>
-<nav><button id="cancel">Cancel</button><button id="disconnect">Disconnect</button><button class="accent" id="save">Apply</button></nav></dialog>
-<script src="app.js"></script>
+<dialog><h2>Unlock OpenAI chat</h2>
+<p>Enter your private Ultron code once per browser every 30 days. Messages and recent chat go through Vercel AI Gateway to OpenAI. Notes stay on this device.</p>
+<label>Access code<input type="password" id="secret" autocomplete="current-password"></label>
+<p id="error" role="alert"></p>
+<nav><button id="cancel">Cancel</button><button class="accent" id="save">Unlock</button></nav></dialog>
+<script src="app.js?v=2"></script>
 </html>
