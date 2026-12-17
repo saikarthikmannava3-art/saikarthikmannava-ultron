@@ -76,5 +76,8 @@ input[type=checkbox]{width:20px;min-height:20px;vertical-align:middle}
 <textarea id="prefs" maxlength="500" rows="4" placeholder="For example, answer in short bullet points" aria-label="Preferences"></textarea>
 <nav><button id="forget">Forget all</button><button onclick="this.closest('dialog').close()">Cancel</button><button id="saveMemory" class="accent">Save</button></nav></dialog>
 <dialog id="micPanel"><h2>Voice mode</h2><p>Double claps are detected on this device while Ultron is visible. After activation, spoken turns go to OpenAI through Vercel. Ultron replies with an AI-generated voice. Tap Stop to end the conversation.</p><nav><button onclick="this.closest('dialog').close()">Cancel</button><button id="enable" class="accent">Enable microphone</button></nav></dialog>
-<script src="app.js?v=3"></script><script src="voice.js?v=3"></script>
+<dialog id="limit" aria-labelledby="paused"><h2 id="paused">Ultron paused</h2>
+<p>Your Vercel AI credits or spending budget ran out. Voice has stopped. Stop using Ultron until credits are available again.</p>
+<a href="https://vercel.com/marvels4/~/ai-gateway" target="_blank" rel="noopener">Check AI credits</a></dialog>
+<script src="app.js?v=4"></script><script src="voice.js?v=3"></script>
 </html>

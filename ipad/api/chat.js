@@ -30,10 +30,20 @@ module.exports = async (req,res) => {
   const {getVercelOidcToken}=await import('@vercel/oidc')
   const token=await getVercelOidcToken().catch(()=>null)
   if(!token) return fail(503,'Vercel identity unavailable.')
+  const limits=require('../lib/limits')
+  const remaining=await limits.balance(token)
+  if(remaining!==null && remaining<=0)return limits.stop(res)
+  if(action==='balance')return res.json({remaining})
+  let exhausted=false
+  async function gatewayFetch(...args){
+    const response=await fetch(...args)
+    if(response.status===402)exhausted=true
+    return response
+  }
   try {
     if(action==='speak'||action==='listen') {
       const {createGateway}=await import('@ai-sdk/gateway')
-      const gateway=createGateway({apiKey:token})
+      const gateway=createGateway({apiKey:token,fetch:gatewayFetch})
       if(action==='speak') {
         if(typeof text!=='string'||!text.length||text.length>4000) return fail(400,'Invalid speech length.')
         const result=await gateway.speech('openai/tts-1').doGenerate({text,voice:'alloy',outputFormat:'mp3'})
@@ -47,7 +57,7 @@ module.exports = async (req,res) => {
       messages.some(m=>!['user','assistant'].includes(m?.role) || typeof m.content!=='string' || m.content.length>10000))
       return fail(400,'Shorten the message or start a new chat.')
     async function complete(system,context,tools) {
-      const response=await fetch('https://ai-gateway.vercel.sh/v1/chat/completions',{
+      const response=await gatewayFetch('https://ai-gateway.vercel.sh/v1/chat/completions',{
         method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
         signal:AbortSignal.timeout(40000),
         body:JSON.stringify({model:'openai/gpt-4.1-mini',max_tokens:1200,tools,
@@ -77,7 +87,8 @@ module.exports = async (req,res) => {
     ])
     return res.json({answer:result.content,query:q,next:batch.next})
   } catch(e) {
-    console.error('Ultron request failed', action||'chat', e.name, e.statusCode)
+    if(exhausted || e.statusCode===402 || e.cause?.statusCode===402)return limits.stop(res)
+    console.error('Ultron request failed',e.name,e.statusCode)
     return fail(502,'Could not complete '+(action==='listen'?'transcription':action==='speak'?'speech':'chat')+'. Please retry.')
   }
 }

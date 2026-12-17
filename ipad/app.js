@@ -14,7 +14,13 @@ async function request(body) {
   const response = await fetch('/api/chat',body ? {
     method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)
   } : {})
-  return response.json()
+  const data=await response.json()
+  if(response.status===402 && data.paused){
+    stopVoice()
+    document.querySelectorAll('dialog[open]').forEach(d=>d.close())
+    $('#limit').showModal()
+  }
+  return data
 }
 let memoryKey, preferences='', remember=false, mail={}, page, search, isLocal=false
 const statusText = text => $('#activity').textContent=text
@@ -185,3 +191,4 @@ async function submitTurn(text,query,token) {
 }
 $('form').onsubmit=e=>{e.preventDefault(); submitTurn(input.value.trim())}
 $('section nav').onclick=e=>{if(e.target.tagName==='BUTTON') submitTurn(e.target.textContent)}
+document.querySelector('#limit').oncancel=e=>e.preventDefault()
