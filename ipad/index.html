@@ -30,19 +30,51 @@ dialog::backdrop{background:#000b}
 a{color:#ff9799}
 @media(max-height:580px){section{padding:0}img{display:none}}
 @media(max-width:480px){button{padding:9px}strong{letter-spacing:.1em}body{padding-inline:10px}}
+
+section{padding:2vh 0 0}
+button[aria-pressed=true],button:hover{border-color:#ff8181;color:#ffadad}
+button.accent:hover{color:black}
+#activity{text-align:center;font-size:14px;color:#ffc6bb;min-height:24px}
+#meter{width:122px;height:30px;display:block;margin:8px auto}
+img{transition:box-shadow .2s;display:block;margin:auto}
+body[data-live=true] img{box-shadow:0 0 0 3px #ff525266,0 0 60px #ff303090}
+#tools{margin:8px 0}
+#tools button{padding:9px 12px}
+dialog{max-height:85dvh;overflow:auto}
+textarea{background:#101115;color:white;border:1px solid #575757;border-radius:10px;width:100%;font:inherit;padding:10px}
+input[type=checkbox]{width:20px;min-height:20px;vertical-align:middle}
+[hidden]{display:none!important}
+@media(max-height:650px){section{padding:0}section img,#meter{display:none}h1{margin-top:0}}
+@media(max-width:520px){#tools{gap:4px}#tools button{font-size:13px;padding:8px}form{gap:4px}form input{padding:10px}}
 </style>
 <header><strong>ULTRON</strong><button id="reset">New chat</button><button id="settings">Unlock chat</button></header>
 <main>
-<section><img src="icon.png" alt=""><h1>At your service, Boss.</h1>
+<section><img src="icon.png" alt=""><canvas id="meter" width="244" height="60" aria-hidden="true"></canvas><h1>At your service, Boss.</h1>
 <small id="state">OpenAI · GPT-4.1 mini</small>
 <nav><button>What time is it?</button><button>Show notes</button><button>Help</button></nav></section>
 <div id="log" role="log"></div>
 </main>
+<div id="activity" role="status"></div>
+<nav id="tools"><button id="talk">Talk</button><button id="clap">Double clap</button><button id="gmail">Gmail</button><button id="more" hidden>Next emails</button><button id="memory">Memory</button></nav>
 <form><input aria-label="Message" id="question" placeholder="Type or dictate a message…" required autocomplete="off"><button type="button" id="voice">Read aloud</button><button class="accent" id="send">Send</button></form>
 <dialog><h2>Unlock OpenAI chat</h2>
 <p>Enter your private Ultron code once per browser every 30 days. Messages and recent chat go through Vercel AI Gateway to OpenAI. Notes stay on this device.</p>
 <label>Access code<input type="password" id="secret" autocomplete="current-password"></label>
 <p id="error" role="alert"></p>
 <nav><button id="cancel">Cancel</button><button class="accent" id="save">Unlock</button></nav></dialog>
-<script src="app.js?v=2"></script>
+<dialog id="mailPanel">
+<h2>Gmail agent</h2>
+<p>Read only. Matching email text goes to OpenAI through Vercel for summaries. Each search reviews up to eight messages. Attachments are skipped.</p>
+<div id="setup"><p>Google sign-in needs a Gmail API web client. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in Vercel and redeploy.</p>
+<a href="https://console.cloud.google.com/auth/clients" target="_blank" rel="noopener">Google Cloud clients</a></div>
+<button id="connect">Connect Gmail</button>
+<div id="mailSearch"><label>Gmail search<input id="query" value="in:inbox is:unread"></label><nav><button id="digest" class="accent">Summarize</button><button id="disconnect">Disconnect</button></nav></div>
+<nav><button onclick="this.closest('dialog').close()">Close</button></nav></dialog>
+<dialog id="memPanel"><h2>Memory</h2>
+<p>Save the last 12 chat messages and preferences encrypted in this browser. Recent messages, including email summaries, go to OpenAI with your next question. New chat clears the conversation.</p>
+<label><input id="remember" type="checkbox"> Remember on this device</label>
+<textarea id="prefs" maxlength="500" rows="4" placeholder="For example, answer in short bullet points" aria-label="Preferences"></textarea>
+<nav><button id="forget">Forget all</button><button onclick="this.closest('dialog').close()">Cancel</button><button id="saveMemory" class="accent">Save</button></nav></dialog>
+<dialog id="micPanel"><h2>Voice mode</h2><p>Double claps are detected on this device while Ultron is visible. After activation, spoken turns go to OpenAI through Vercel. Ultron replies with an AI-generated voice. Tap Stop to end the conversation.</p><nav><button onclick="this.closest('dialog').close()">Cancel</button><button id="enable" class="accent">Enable microphone</button></nav></dialog>
+<script src="app.js?v=3"></script><script src="voice.js?v=3"></script>
 </html>

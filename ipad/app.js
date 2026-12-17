@@ -16,19 +16,102 @@ async function request(body) {
   } : {})
   return response.json()
 }
-function update(value) {
-  unlocked = !!value
-  $('#settings').textContent = unlocked ? 'Lock chat' : 'Unlock chat'
+let memoryKey, preferences='', remember=false, mail={}, page, search, isLocal=false
+const statusText = text => $('#activity').textContent=text
+const encode = bytes => btoa(Array.from(new Uint8Array(bytes),n=>String.fromCharCode(n)).join(''))
+const decode = text => Uint8Array.from(atob(text),c=>c.charCodeAt(0))
+async function persist(){
+  if(!remember || !memoryKey) return
+  const iv=crypto.getRandomValues(new Uint8Array(12))
+  const data=new TextEncoder().encode(JSON.stringify({preferences,historyItems}))
+  const encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv},memoryKey,data)
+  localStorage.setItem('ultron.vault',JSON.stringify([encode(iv),encode(encrypted)]))
 }
-request().then(data=>update(data.unlocked)).catch(()=>update(false))
-$('#settings').onclick = async () => {
-  if (!unlocked) return dialog.showModal()
+async function refresh(){
+  const data=await request()
+  mail=data
+  unlocked=!!data.unlocked
+  $('#settings').textContent=unlocked?'Lock chat':'Unlock chat'
+  if(!unlocked) return
+  memoryKey=await crypto.subtle.importKey('raw',new TextEncoder().encode(data.memoryKey.slice(0,32)),'AES-GCM',false,['encrypt','decrypt'])
+  delete mail.memoryKey
   try {
-    const data = await request({lock:true})
-    if (data.unlocked !== false) throw Error()
-    update(false)
+    const saved=localStorage.getItem('ultron.vault')
+    if(!saved) return
+    const [iv,bytes]=JSON.parse(saved)
+    const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:decode(iv)},memoryKey,decode(bytes))
+    const state=JSON.parse(new TextDecoder().decode(plain))
+    remember=true
+    preferences=state.preferences
+    historyItems=state.historyItems
+    for(const item of historyItems) display(item.content,item.role==='user')
+  } catch {statusText('Could not restore memory. Open Memory to reset it.')}
+}
+refresh().catch(()=>statusText('Could not check your session. Reload to retry.'))
+const result=new URLSearchParams(location.search).get('mail')
+if(result){
+  history.replaceState({},'',location.pathname)
+  statusText(result==='connected'?'Gmail connected':'Gmail sign-in incomplete')
+}
+function requireAccess(){
+  if(!unlocked) dialog.showModal()
+  return unlocked
+}
+$('#memory').onclick=()=>{
+  if(!requireAccess()) return
+  $('#prefs').value=preferences
+  $('#remember').checked=remember
+  $('#memPanel').showModal()
+}
+$('#saveMemory').onclick=async()=>{
+  preferences=$('#prefs').value
+  remember=$('#remember').checked
+  try {
+    if(remember) await persist()
+    else localStorage.removeItem('ultron.vault')
+    $('#memPanel').close()
+    statusText(remember?'Memory saved on this device':'Preferences apply until reload')
+  } catch {alert('This browser could not save memory.')}
+}
+$('#forget').onclick=()=>{
+  remember=false
+  preferences=''
+  localStorage.removeItem('ultron.vault')
+  $('#reset').click()
+  $('#memPanel').close()
+}
+$('#gmail').onclick=()=>{
+  if(!requireAccess()) return
+  $('#setup').hidden=!!mail.ready
+  $('#connect').hidden=!mail.ready||!!mail.connected
+  $('#mailSearch').hidden=!mail.connected
+  $('#mailPanel').showModal()
+}
+$('#connect').onclick=async()=>{
+  const data=await request({action:'connect'})
+  if(data.url) location.assign(data.url)
+  else alert(data.error)
+}
+$('#disconnect').onclick=async()=>{
+  const data=await request({action:'disconnect'})
+  if(data.connected===false){
+    mail.connected=false
+    $('#mailPanel').close()
     $('#reset').click()
-  } catch { alert('Could not lock chat. Please retry.') }
+    statusText('Gmail disconnected from this browser')
+  }
+}
+$('#digest').onclick=()=>{
+  $('#mailPanel').close()
+  submitTurn('Summarize and prioritize these messages. Include senders and deadlines.',$('#query').value)
+}
+$('#more').onclick=()=>submitTurn('Summarize the next messages.',search,page)
+$('#settings').onclick=async()=>{
+  if(!requireAccess()) return
+  stopVoice()
+  const data=await request({lock:true})
+  if(data.unlocked===false) location.reload()
+  else alert('Could not lock chat. Please retry.')
 }
 $('#cancel').onclick = () => dialog.close()
 dialog.onclose = () => { $('#secret').value = ''; $('#error').textContent = '' }
@@ -36,7 +119,7 @@ $('#save').onclick = async () => {
   try {
     const data = await request({code:$('#secret').value.trim()})
     if (!data.unlocked) return $('#error').textContent = data.error
-    update(true)
+    await refresh()
     dialog.close()
   } catch { $('#error').textContent = 'Connection failed. Please retry.' }
 }
@@ -45,16 +128,13 @@ $('#reset').onclick = () => {
   historyItems = []
   $('#log').replaceChildren()
   input.value = last = ''
-  window.speechSynthesis?.cancel()
-}
-$('#voice').onclick = () => {
-  if (!window.speechSynthesis) return alert('Speech playback is unavailable.')
-  if (speechSynthesis.speaking) return speechSynthesis.cancel()
-  speechSynthesis.speak(new SpeechSynthesisUtterance(last || 'At your service, Boss.'))
+  stopVoice()
+  $('#more').hidden=true
+  persist().catch(()=>statusText('Memory unavailable'))
 }
 function local(text) {
   if (/^(what time is it|time|date|today)\??$/i.test(text)) return new Date().toLocaleString()
-  if (/^help$/i.test(text)) return 'Try “time”, “note buy milk”, “show notes” or “clear notes”. Use the keyboard microphone to dictate. Tap Read aloud to play or stop the latest reply.'
+  if (/^help$/i.test(text)) return 'Try “time”, “note buy milk”, “show notes” or “clear notes”. Tap Talk for spoken conversation or Double clap to arm hands-free activation. Tap Gmail for inbox summaries. Tap Read aloud to play or stop the latest reply.'
   if (/^(note |show notes$|clear notes$)/i.test(text)) {
     try {
       const notes = JSON.parse(localStorage.getItem('ultron.notes') || '[]')
@@ -70,37 +150,38 @@ function local(text) {
     } catch { return 'Browser storage unavailable.' }
   }
 }
-async function ask(text) {
-  const messages = [...historyItems,{role:'user',content:text}]
-  const data = await request({messages})
-  if (!data.answer) {
-    if (data.error?.includes('Unlock')) update(false)
-    input.value = text
-    return data.error || 'No reply. Please retry.'
-  }
-  historyItems = [...messages,{role:'assistant',content:data.answer}].slice(-12)
-  return data.answer
-}
-$('form').onsubmit = async event => {
-  event.preventDefault()
-  const text = input.value.trim()
-  if (!text || $('#send').disabled) return
-  const result = local(text)
-  if (!result && !unlocked) return dialog.showModal()
+async function submitTurn(text,query,token) {
+  if(!text || $('#send').disabled) return
+  const result=local(text)
+  if(!result&&!requireAccess()) return
   display(text,true)
-  input.value = ''
-  if (result) return display(result)
-  const pending = display('Thinking…')
-  const controls = [$('#send'),$('#reset'),$('#settings')]
+  input.value=''
+  isLocal=!!result
+  if(result) { display(result); return last }
+  const pending=display('Thinking…')
+  const controls=document.querySelectorAll('button:not(#talk,#clap)')
   controls.forEach(b=>b.disabled=true)
-  try { last = await ask(text) }
-  catch { last = 'Could not reach OpenAI. Check your connection and retry.' }
-  pending.textContent = last
-  controls.forEach(b=>b.disabled=false)
-}
-$('section nav').onclick = event => {
-  if (event.target.tagName === 'BUTTON' && !$('#send').disabled) {
-    input.value = event.target.textContent
-    $('form').requestSubmit()
+  try {
+    const messages=[...historyItems,{role:'user',content:text}]
+    const data=await request({messages,preferences,query,page:token})
+    last=data.answer||data.error||'Please retry.'
+    if(data.connect) {
+      mail.connected=false
+      statusText('Tap Gmail to set up read-only access')
+    } else if(data.answer) {
+      page=data.next
+      search=data.query
+      $('#more').hidden=!page
+      historyItems=[...messages,{role:'assistant',content:last}].slice(-12)
+      await persist().catch(()=>statusText('Memory unavailable'))
+    } else if(data.error?.includes('Unlock')) location.reload()
+  } catch {last='Connection interrupted. Please retry.'}
+  finally {
+    pending.textContent=last
+    $('main').scrollTop=$('main').scrollHeight
+    controls.forEach(b=>b.disabled=false)
   }
+  return last
 }
+$('form').onsubmit=e=>{e.preventDefault(); submitTurn(input.value.trim())}
+$('section nav').onclick=e=>{if(e.target.tagName==='BUTTON') submitTurn(e.target.textContent)}
